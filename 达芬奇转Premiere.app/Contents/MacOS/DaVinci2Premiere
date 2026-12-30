@@ -1,0 +1,36 @@
+#!/bin/sh
+# 启动器：找一个带 Tk 的 python3，找到就直接用，找不到就提示安装。
+HERE=$(cd "$(dirname "$0")" && pwd)
+APP="$HERE/../Resources/DaVinci2Premiere.py"
+
+PY=""
+for c in \
+  /opt/homebrew/bin/python3.15 /opt/homebrew/bin/python3.14 /opt/homebrew/bin/python3.13 \
+  /opt/homebrew/bin/python3.12 /usr/local/bin/python3.15 /usr/local/bin/python3.14 \
+  /usr/local/bin/python3.13 /usr/local/bin/python3.12 /usr/bin/python3 ; do
+  if [ -x "$c" ] && "$c" -c 'import tkinter' >/dev/null 2>&1; then PY="$c"; break; fi
+done
+
+if [ -z "$PY" ]; then
+  for c in $(command -v python3.15 python3.14 python3.13 python3.12 python3.11 python3 2>/dev/null); do
+    if "$c" -c 'import tkinter' >/dev/null 2>&1; then PY="$c"; break; fi
+  done
+fi
+
+if [ -z "$PY" ]; then
+  BREW=""
+  for c in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$c" ]; then BREW="$c"; break; fi
+  done
+  if [ -n "$BREW" ]; then
+    R=$(osascript -e 'button returned of (display dialog "这个软件需要 Python 3（带 Tk 图形界面）。\n\n点「安装」会在终端执行 brew install python-tk，装完再重新打开本软件。" buttons {"取消", "安装"} default button "安装" with title "达芬奇 → Premiere")' 2>/dev/null)
+    if [ "$R" = "安装" ]; then
+      osascript -e 'tell application "Terminal" to do script "brew install python-tk && echo 装好了，请重新打开「达芬奇转Premiere」"' >/dev/null 2>&1
+    fi
+  else
+    osascript -e 'display dialog "这个软件需要 Python 3（带 Tk 图形界面）。\n\n请先安装 Homebrew（https://brew.sh），装好后再重新打开本软件。" buttons {"好"} default button "好" with title "达芬奇 → Premiere"' >/dev/null 2>&1
+  fi
+  exit 1
+fi
+
+exec "$PY" "$APP" "$@"
